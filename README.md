@@ -1,2 +1,35 @@
 # software-factory
-Reusable pieces of a light software factory: agents do the work, a human approves merges
+
+My light software factory. It holds only what a real project has used, plus the guardrails.
+
+| File | What it is | Where it has been used |
+| --- | --- | --- |
+| `CONTRACT.md` | The short rules | Practised on a real project |
+| `claude/skills/run-ticket/` | One issue, from plan to draft PR | Adapted from a real project |
+| `claude/agents/dod-checker.md` | Read-only Definition of Done audit | Adapted from a real project |
+| `claude/settings.json` | Deny list and hook registration | Deny list from a real project |
+| `claude/hooks/` | Destructive-command hook and its test | Not used on a project yet |
+
+## Add to a project
+
+1. From this repo, copy the files (this overwrites files of the same name):
+
+   ```sh
+   cp -R claude/hooks claude/agents claude/skills /path/to/project/.claude/
+   ```
+
+2. Merge `claude/settings.json` into the project's `.claude/settings.json` by hand.
+3. Copy the rules you need from `CONTRACT.md` into the project's `AGENTS.md`.
+4. In the project, run `.claude/hooks/test-block-destructive.sh`.
+
+Files are copied, not linked: a private repo under a personal account cannot share
+[Actions workflows](https://docs.github.com/en/actions/how-tos/reuse-automations/share-across-private-repositories)
+with an organization's repos.
+
+## What the guardrails catch and miss
+
+- **Catch:** obvious destructive commands, force pushes, pushes to `main`, `--no-verify`,
+  `.env` and key access through Bash, cloud CLIs, infrastructure apply and destroy.
+- **Miss:** commands hidden in scripts or encodings, and the same effect through another
+  tool. The hook matches text; it is not a sandbox.
+- **False positives:** a commit message that mentions destructive SQL is blocked.
