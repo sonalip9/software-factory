@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Claude Code PreToolUse hook for the Bash tool. Blocks destructive commands.
+# Claude Code PreToolUse hook. Blocks destructive commands (Bash), edits to the
+# checks (Edit, Write, NotebookEdit) and merge tools from MCP servers.
 #
-# Protocol: Claude Code sends JSON on stdin with the command in
-# .tool_input.command. Exit 2 blocks the call and sends stderr back to the
+# Protocol: Claude Code sends JSON on stdin with .tool_name and .tool_input.
+# Exit 2 blocks the call and sends stderr back to the
 # agent; exit 0 lets the normal permission flow continue.
 #
 # This is a seatbelt, not a sandbox: it matches command text. What it does and
@@ -24,15 +25,41 @@ block() {
 
 input="$(cat)"
 
-if command -v jq >/dev/null 2>&1; then
-  cmd="$(printf '%s' "${input}" | jq -r '.tool_input.command // empty' 2>/dev/null)" ||
-    block "could not parse hook input"
-elif command -v python3 >/dev/null 2>&1; then
-  cmd="$(printf '%s' "${input}" | python3 -I -c 'import json,sys; print(json.load(sys.stdin).get("tool_input", {}).get("command", ""))' 2>/dev/null)" ||
-    block "could not parse hook input"
-else
-  block "neither jq nor python3 is available to read the hook input"
-fi
+# field <key> [<key>...]: print one string from the hook input, or nothing.
+field() {
+  if command -v jq >/dev/null 2>&1; then
+    printf '%s' "${input}" | jq -r '(getpath($ARGS.positional) // empty)' --args "$@" 2>/dev/null
+  elif command -v python3 >/dev/null 2>&1; then
+    printf '%s' "${input}" | python3 -I -c 'import json,sys
+v = json.load(sys.stdin)
+for key in sys.argv[1:]:
+    v = v.get(key) or {}
+print(v if isinstance(v, str) else "")' "$@" 2>/dev/null
+  else
+    return 1
+  fi
+}
+
+tool="$(field tool_name)" || block "could not read the hook input (needs valid JSON, and jq or python3)"
+
+case "${tool}" in
+  mcp__*__merge_pull_request | mcp__*__enable_pr_auto_merge)
+    block "merging is a human's job"
+    ;;
+  Edit | Write | NotebookEdit)
+    path="$(field tool_input file_path)"
+    [[ -z "${path}" ]] && path="$(field tool_input notebook_path)"
+    [[ -z "${path}" ]] && block "${tool} without a readable file path"
+    grep -Eq '(^|/)\.\.?(/|$)' <<<"${path}" && block "file path with . or .. segments"
+    # A worktree lives under .claude/worktrees/; judge the file by its place inside it.
+    path="$(sed -E 's#\.claude/worktrees/[^/]+/##g' <<<"${path}")"
+    grep -Eiq '(^|/)(\.github/workflows/|\.factory/|CODEOWNERS$|\.claude/(settings[^/]*\.json$|hooks/|agents/|skills/|commands/))' <<<"${path}" &&
+      block "editing CI, agent permission, factory or CODEOWNERS files"
+    exit 0
+    ;;
+esac
+
+cmd="$(field tool_input command)"
 
 [[ -z "${cmd}" ]] && exit 0
 
@@ -66,6 +93,16 @@ fi
 matches "${GIT}(reset[[:space:]]+--hard|clean[[:space:]]+-[a-z]*f|branch[[:space:]]+-D|stash[[:space:]]+(drop|clear)|filter-branch|reflog[[:space:]]+(expire|delete)|update-ref[[:space:]]+-d)" && block "destructive git command"
 matches "${GIT}(checkout[[:space:]]+--|restore)[[:space:]]+\.([[:space:]]|$)" && block "git command that discards all working changes"
 matches "git[[:space:]].*--no-verify" && block "git --no-verify skips hooks"
+
+# Merging is a human's job, by any route
+matches "${B}gh[[:space:]]+([^|;&]*[[:space:]])?pr[[:space:]]+merge" && block "gh pr merge"
+if matches "${B}(gh[[:space:]]+api|curl)[[:space:]]"; then
+  WRITE='(-X|--request|--method)[[:space:]=]*["'"'"']?(put|post|patch|delete)'
+  matches "(mergePullRequest|enablePullRequestAutoMerge|enqueuePullRequest|mergeBranch)" && block "merge through GraphQL"
+  matches "repos/[^[:space:]]+/merges([[:space:]\"']|$)" && block "branch merge through the API"
+  matches "pulls/[^[:space:]]+/(merge|auto_merge)" && matches "${WRITE}" && block "PR merge through the API"
+  matches "git/refs/heads/(${PROTECTED})([[:space:]\"']|$)" && matches "${WRITE}" && block "moving a protected branch through the API"
+fi
 
 # Databases
 matches "(drop|truncate)[[:space:]]+(table|database|schema|index|view)" && block "destructive SQL"

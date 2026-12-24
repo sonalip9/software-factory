@@ -10,7 +10,7 @@ What it is for, and what it is not: [`docs/charter.md`](docs/charter.md).
 | `claude/skills/run-ticket/` | One issue, from plan to draft PR | Adapted from a real project |
 | `claude/agents/dod-checker.md` | Read-only Definition of Done audit | Adapted from a real project |
 | `claude/settings.json` | Deny list and hook registration | Deny list from a real project |
-| `claude/hooks/` | Destructive-command hook and its test | Not used on a project yet |
+| `claude/hooks/` | Guardrail hook and its test | Not used on a project yet |
 
 ## Add to a project
 
@@ -31,7 +31,12 @@ with an organization's repos.
 ## What the guardrails catch and miss
 
 - **Catch:** obvious destructive commands, force pushes, pushes to `main`, `--no-verify`,
-  `.env` and key access through Bash, cloud CLIs, infrastructure apply and destroy.
-- **Miss:** commands hidden in scripts or encodings, and the same effect through another
-  tool. The hook matches text; it is not a sandbox.
-- **False positives:** a commit message that mentions destructive SQL is blocked.
+  `.env` and key access through Bash, cloud CLIs, infrastructure apply and destroy,
+  merges through `gh`, `curl` or an MCP merge tool, and edit-tool changes to CI, hooks,
+  settings, agents, skills and `CODEOWNERS`.
+- **Miss:** commands hidden in scripts or encodings, the same effect through another
+  tool, and symlinks to a protected file. The hook matches text; it is not a sandbox.
+- **False positives:** a commit message that mentions destructive SQL or `gh pr merge`
+  is blocked.
+
+The full list of rules and gaps is in [`docs/guardrails.md`](docs/guardrails.md).

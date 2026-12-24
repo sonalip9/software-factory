@@ -97,6 +97,62 @@ check allow '.claude/skills/x/run.sh get 2>&1' feature/x
 check allow '.claude/skills/x/run.sh get 2>/dev/null' feature/x
 check block '.claude/skills/x/run.sh get 2>&1 >.claude/settings.json' feature/x
 
+# Merging by any route is a human's job
+check block 'gh pr merge 1' feature/x
+check block 'gh -R o/r pr merge 1 --squash' feature/x
+check block 'gh api -X PUT repos/o/r/pulls/1/merge' feature/x
+check block 'gh api repos/o/r/pulls/1/merge --method=put' feature/x
+check block 'curl -XPUT https://api.github.com/repos/o/r/pulls/1/merge' feature/x
+check block 'gh api repos/o/r/merges -f base=main -f head=feature/x' feature/x
+check block 'gh api -X PUT repos/o/r/pulls/1/ccr/auto_merge -f merge_method=squash' feature/x
+check block "gh api graphql -f query='mutation { mergePullRequest(input: {pullRequestId: 1}) { clientMutationId } }'" feature/x
+check block 'gh api -X PATCH repos/o/r/git/refs/heads/main -f sha=abc' feature/x
+check allow 'gh api repos/o/r/pulls/1/merge' feature/x
+check allow 'gh api repos/o/r/pulls/1 --jq .mergeable' feature/x
+check allow 'gh api -X PATCH repos/o/r/git/refs/heads/feature/x -f sha=abc' feature/x
+check allow 'gh pr view 1' feature/x
+check allow 'git merge origin/main' feature/x
+
+# check_tool <block|allow> <tool_name> <input key> <value>
+check_tool() {
+  local expect="$1" tool="$2" key="$3" value="$4"
+  printf '{"tool_name":"%s","tool_input":{"%s":"%s"}}' "${tool}" "${key}" "${value}" |
+    CLAUDE_PROJECT_DIR="${WORK}/repo" "${HOOK}" >/dev/null 2>&1
+  local code=$?
+  local got="allow"
+  [[ "${code}" -eq 2 ]] && got="block"
+  if [[ "${got}" == "${expect}" ]]; then
+    pass=$((pass + 1))
+  else
+    fail=$((fail + 1))
+    echo "FAIL: expected ${expect}, got ${got} (exit ${code}): ${tool} ${value}"
+  fi
+}
+
+# The edit tools may not change the checks
+check_tool block Edit file_path "${WORK}/repo/.claude/settings.json"
+check_tool block Write file_path "${WORK}/repo/.claude/settings.local.json"
+check_tool block Edit file_path "${WORK}/repo/.claude/hooks/block-destructive.sh"
+check_tool block Write file_path "${WORK}/repo/.claude/agents/dod-checker.md"
+check_tool block Edit file_path "${WORK}/repo/.claude/skills/run-ticket/SKILL.md"
+check_tool block Write file_path "${WORK}/repo/.github/workflows/ci.yml"
+check_tool block Write file_path "${WORK}/repo/.github/CODEOWNERS"
+check_tool block Edit file_path ".factory/factory.lock"
+check_tool block Edit file_path "${WORK}/repo/.Claude/Settings.json"
+check_tool block Edit file_path "${WORK}/repo/.claude/./settings.json"
+check_tool block Edit file_path "${WORK}/repo/.claude/worktrees/a/.claude/settings.json"
+check_tool block Edit file_path "/home/me/.claude/settings.json"
+check_tool block NotebookEdit notebook_path "${WORK}/repo/.claude/hooks/x.ipynb"
+check_tool allow Edit file_path "${WORK}/repo/src/index.ts"
+check_tool allow Edit file_path "${WORK}/repo/.claude/worktrees/a/src/index.ts"
+check_tool allow Write file_path "/home/me/.claude/plans/plan.md"
+check_tool block Edit other x
+
+# Merge tools from MCP servers
+check_tool block mcp__github__merge_pull_request pullNumber 1
+check_tool block mcp__github__enable_pr_auto_merge pullNumber 1
+check_tool allow mcp__github__create_pull_request title x
+
 # Fail closed on unreadable input
 echo 'not json' | CLAUDE_PROJECT_DIR="${WORK}/repo" "${HOOK}" >/dev/null 2>&1
 if [[ $? -eq 2 ]]; then pass=$((pass + 1)); else fail=$((fail + 1)); echo "FAIL: bad JSON should block"; fi
