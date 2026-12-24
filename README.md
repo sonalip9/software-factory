@@ -2,6 +2,8 @@
 
 My light software factory. It holds only what a real project has used, plus the guardrails.
 
+What it is for, and what it is not: [`docs/charter.md`](docs/charter.md).
+
 | File | What it is | Where it has been used |
 | --- | --- | --- |
 | `CONTRACT.md` | The short rules | Practised on a real project |
