@@ -1,6 +1,6 @@
 ---
 name: run-ticket
-description: "Run one ready-for-agent GitHub issue from plan to draft PR: plan on the issue, human approval, tests first, checks, review agent. Use when asked to work an issue end to end."
+description: "Run one ready-for-agent GitHub issue, with or without sub-issues, from plan to draft PR: plan on the issue, human approval, tests first, checks, review agent. Use when asked to work an issue end to end."
 disable-model-invocation: true
 ---
 
@@ -11,12 +11,37 @@ Take one issue through plan, tests first, checks and a draft PR. A human approve
 ## Steps
 
 1. Read the issue with `gh issue view <number> --comments`. Stop and say what is missing if an acceptance criterion could not become a test, or if the issue is not labelled `ready-for-agent` and the user did not name it.
+   Then find its place in the hierarchy. `gh api repos/{owner}/{repo}/issues/<number>/sub_issues --paginate` lists sub-issues, and `gh api repos/{owner}/{repo}/issues/<number>/parent` returns the parent (404 means none). An issue with sub-issues follows [Parent tickets](#parent-tickets). An issue with a parent is a sub-issue: stop if an open sibling that blocks it has not merged into the parent's branch.
 2. Post a plan as a comment on the issue, then stop and wait for approval. The plan lists the files to change, the tests to write first, what is out of scope, the human steps and the risks. Write no code and create no branch before the user approves it.
-3. Create a branch linked to the issue: `gh issue develop <number> --name <type>/<slug> --base main`, with `<type>` a Conventional Commits type. If that fails, create the branch with git and say so.
+3. Create a branch linked to the issue: `gh issue develop <number> --name <type>/<slug> --base <base>`, with `<type>` a Conventional Commits type. `<base>` is `main`, or for a sub-issue the [parent's branch](#parent-branch), which must exist first. If that fails, create the branch with git and say so.
 4. Write the failing tests for the acceptance criteria and run them. Confirm they fail for the right reason. Then write the smallest implementation that passes. Do not edit a test to make it pass unless the test is wrong, and say so when you do.
 5. Run the checks in the project's Definition of Done, scoped to what changed first, then all of them. If one check still fails after three fix attempts, stop and report the output and what you tried. Never skip, disable or loosen a check, and never use `--no-verify`.
 6. Run the `dod-checker` agent. Fix what is real and say what you left and why.
-7. Commit with Conventional Commits, push, and open a **draft** PR. Do not mark it ready and do not merge.
+7. Commit with Conventional Commits, push, and open a **draft** PR with `gh pr create --draft --base <base>`. Do not mark it ready and do not merge.
+
+## Parent branch
+
+Every ticket with sub-issues has its own branch, `epic/<slug>`, unless the project's `AGENTS.md` names another pattern. After the plan is approved, and before creating a sub-issue branch:
+
+1. Look for it: `gh issue develop --list <parent>`, then `git ls-remote --heads origin 'epic/*'`. Ask if more than one could be it.
+2. If there is none, create it: `gh issue develop <parent> --name epic/<slug> --base <base>`. `<base>` is `main`, or the grandparent's branch when the parent is itself a sub-issue (create that one first).
+3. If it is behind its base, say so and ask before merging the base into it.
+4. If the project's CI does not run on PRs into this branch, say so in the plan.
+
+## Parent tickets
+
+A parent ticket is never implemented in one run. Each sub-issue gets its own run in a new session.
+
+**While sub-issues are open**, steps 2 and 3 become:
+
+1. Post a plan on the parent and wait for approval. It lists the open sub-issues in the order their dependencies give, which of them are ready, the branch name, and work the parent asks for that no sub-issue covers.
+2. Create the [parent's branch](#parent-branch), then stop. Report the first sub-issue to run.
+
+**When every sub-issue has merged into the parent's branch**, open the parent's PR:
+
+1. Close any sub-issue whose PR merged but is still open. GitHub closes issues only on a merge into the default branch.
+2. Run steps 5 and 6 on the parent's branch.
+3. Open a draft PR from it into its base, with `Closes #<number>` for the parent and every sub-issue.
 
 ## PR body
 
