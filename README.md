@@ -4,6 +4,7 @@ My light software factory. It holds only what a real project has used, plus the 
 
 What it is for, and what it is not: [`docs/charter.md`](docs/charter.md).
 Rules for code and documentation: [`docs/principles.md`](docs/principles.md).
+What is recorded for each ticket: [`docs/measures.md`](docs/measures.md).
 
 | File | What it is | Where it has been used |
 | --- | --- | --- |
