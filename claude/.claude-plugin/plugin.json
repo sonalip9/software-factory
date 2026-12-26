@@ -1,0 +1,6 @@
+{
+  "name": "factory",
+  "description": "Run one GitHub issue from plan to merge, with a Definition of Done audit.",
+  "author": { "name": "sonalip9" },
+  "repository": "https://github.com/sonalip9/software-factory"
+}

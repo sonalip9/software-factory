@@ -13,6 +13,19 @@ Rules for code and documentation: [`docs/principles.md`](docs/principles.md).
 | `claude/settings.json` | Deny list and hook registration | Deny list from a real project |
 | `claude/hooks/` | Guardrail hook and its test | Not used on a project yet |
 
+## Install as a plugin
+
+The skill and the agent also install as the `factory` plugin, so they are not copied
+into each project. Not used on a project yet.
+
+1. Open [claude.ai/customize/plugins](https://claude.ai/customize/plugins).
+2. Select **Add**, then **Add marketplace**, and enter `sonalip9/software-factory`.
+3. Add the `factory` plugin, then start a new session.
+4. Run `/factory:run-ticket <number>`.
+
+Rules that only one project needs go in that project's `AGENTS.md`, which the skill
+reads first. The plugin does not carry the hook or the deny list.
+
 ## Add to a project
 
 1. From this repo, copy the files (this overwrites files of the same name):

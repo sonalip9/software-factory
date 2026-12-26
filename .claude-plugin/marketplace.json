@@ -1,0 +1,12 @@
+{
+  "name": "software-factory",
+  "description": "Skills and agents for a light software factory.",
+  "owner": { "name": "sonalip9" },
+  "plugins": [
+    {
+      "name": "factory",
+      "source": "./claude",
+      "description": "Run one GitHub issue from plan to merge, with a Definition of Done audit."
+    }
+  ]
+}
