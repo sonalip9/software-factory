@@ -1,7 +1,6 @@
 ---
 name: run-ticket
-description: "Run one ready-for-agent GitHub issue, with or without sub-issues, from plan to merge: plan on the issue, human approval, tests first, checks, review agent, draft PR, review fixes, factory record. Use when asked to work an issue end to end."
-disable-model-invocation: true
+description: "Run one ready-for-agent GitHub issue, with or without sub-issues, from plan to merge: plan on the issue, human approval, tests first, checks, review agent, draft PR, review fixes, factory record. Use only when the user asks to run an issue, or to start a sub-issue of a parent plan they approved."
 ---
 
 # run-ticket
@@ -34,12 +33,12 @@ Every ticket with sub-issues has its own branch, `epic/<slug>`, unless the proje
 
 ## Parent tickets
 
-A parent ticket is never implemented in one run. Each sub-issue gets its own run in a new session.
+A parent ticket is never implemented in one run. Each sub-issue gets its own run in a new session, with its own plan approval.
 
 **While sub-issues are open**, steps 2 and 3 become:
 
 1. Post a plan on the parent and wait for approval. It lists the open sub-issues in the order their dependencies give, which of them are ready, the branch name, and work the parent asks for that no sub-issue covers.
-2. Create the [parent's branch](#parent-branch), then stop. Report the first sub-issue to run.
+2. Create the [parent's branch](#parent-branch), then start the first ready sub-issue and stop. Start one only, and only from the approved plan. Start it in a new session, not a subagent, whose first message is `/run-ticket <number>`. If you cannot start a session, give the user that command.
 
 **When every sub-issue has merged into the parent's branch**, open the parent's PR:
 
