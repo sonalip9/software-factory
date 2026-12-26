@@ -20,18 +20,7 @@ The other four help explain why those move.
 The agent posts one comment on the merged PR, in the project's own repo. My
 minutes are the only number I give it. Nothing about a project is copied here.
 
-```markdown
-### Factory record
-
-- My minutes:
-- First pass: yes / no
-- Retries:
-- Cost (US$):
-- Overrides:
-```
-
-When rework or an escaped bug turns up later, add a comment on the same PR that
-starts `### Factory record: rework` or `### Factory record: escaped bug` and
-links the fix. Write `unknown` for a value that cannot be read. Never estimate it.
+The format of that comment, and of the later rework and escaped bug comments, is
+in [`run-ticket`](../claude/skills/run-ticket/SKILL.md#factory-record).
 
 A script can collect these comments once there are enough to compare.
