@@ -38,7 +38,7 @@ A parent ticket is never implemented in one run. Each sub-issue gets its own run
 **While sub-issues are open**, steps 2 and 3 become:
 
 1. Post a plan on the parent and wait for approval. It lists the open sub-issues in the order their dependencies give, which of them are ready, the branch name, and work the parent asks for that no sub-issue covers.
-2. Create the [parent's branch](#parent-branch), then start the first ready sub-issue and stop. Start one only, and only from the approved plan. Start it in a new session, not a subagent, whose first message is `/run-ticket <number>`. If you cannot start a session, give the user that command.
+2. Create the [parent's branch](#parent-branch), then start the first ready sub-issue and stop. Start one only, and only from the approved plan. Start it in a new session, not a subagent, whose first message runs this skill on that number, under the name you ran it by: `/factory:run-ticket <number>` from the plugin, `/run-ticket <number>` from a copy. If you cannot start a session, give the user that command.
 
 **When every sub-issue has merged into the parent's branch**, open the parent's PR:
 
