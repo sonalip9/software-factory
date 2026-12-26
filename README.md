@@ -9,7 +9,7 @@ What is recorded for each ticket: [`docs/measures.md`](docs/measures.md).
 | File | What it is | Where it has been used |
 | --- | --- | --- |
 | `CONTRACT.md` | The short rules | Practised on a real project |
-| `claude/skills/run-ticket/` | One issue, from plan to draft PR | Adapted from a real project |
+| `claude/skills/run-ticket/` | One issue, from plan to draft PR | Adapted from a real project; sub-issue handling not used yet |
 | `claude/agents/dod-checker.md` | Read-only Definition of Done audit | Adapted from a real project |
 | `claude/settings.json` | Deny list and hook registration | Deny list from a real project |
 | `claude/hooks/` | Guardrail hook and its test | Not used on a project yet |
